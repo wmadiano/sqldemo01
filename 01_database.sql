@@ -1,0 +1,16 @@
+-- Create a fresh demo database
+IF DB_ID('DemoRetailDb') IS NOT NULL
+BEGIN
+    ALTER DATABASE DemoRetailDb SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE DemoRetailDb;
+END
+GO
+
+CREATE DATABASE DemoRetailDb;
+GO
+
+USE DemoRetailDb;
+GO
+
+SET NOCOUNT ON;
+GO
