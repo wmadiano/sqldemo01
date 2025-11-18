@@ -5,6 +5,10 @@ IF OBJECT_ID('dbo.usp_CreateOrder', 'P') IS NOT NULL
     DROP PROCEDURE dbo.usp_CreateOrder;
 GO
 
+IF OBJECT_ID('dbo.usp_CancelStalePendingOrders', 'P') IS NOT NULL
+    DROP PROCEDURE dbo.usp_CancelStalePendingOrders;
+GO
+
 IF EXISTS (SELECT 1 FROM sys.types WHERE is_table_type = 1 AND name = 'OrderItemListType')
     DROP TYPE dbo.OrderItemListType;
 GO
@@ -92,5 +96,37 @@ BEGIN
         CustomerId  = @CustomerId,
         OrderDate   = (SELECT OrderDate FROM dbo.SalesOrder WHERE OrderId = @NewOrderId),
         OrderTotal  = dbo.ufn_GetOrderTotal(@NewOrderId);
+END;
+GO
+
+-- SQL Agent-friendly job to cancel stale pending orders and log the run
+CREATE PROCEDURE dbo.usp_CancelStalePendingOrders
+(
+    @CutoffDate DATETIME = NULL,     -- default: 7 days ago
+    @JobName    NVARCHAR(128) = 'Nightly Cancel Stale Orders'
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @EffectiveCutoff DATETIME = ISNULL(@CutoffDate, DATEADD(DAY, -7, GETDATE()));
+    DECLARE @Rows INT;
+
+    BEGIN TRANSACTION;
+
+    UPDATE dbo.SalesOrder
+    SET Status = 'Cancelled'
+    WHERE Status = 'Pending'
+      AND OrderDate < @EffectiveCutoff;
+
+    SET @Rows = @@ROWCOUNT;
+
+    INSERT INTO dbo.JobExecutionLog (JobName, RowsAffected, Notes)
+    VALUES (@JobName, @Rows, CONCAT('Cancelled pending orders older than ', CONVERT(VARCHAR(19), @EffectiveCutoff, 126)));
+
+    COMMIT TRANSACTION;
+
+    SELECT JobRunId = SCOPE_IDENTITY(), RowsCancelled = @Rows, CutoffUsed = @EffectiveCutoff;
 END;
 GO

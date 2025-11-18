@@ -31,3 +31,8 @@ GO
 -- Verify the new order appears with totals
 SELECT * FROM dbo.vCustomerOrderOverview ORDER BY OrderId;
 GO
+
+-- Demo of SQL Agent-friendly job proc: cancel stale pending orders and log the run
+EXEC dbo.usp_CancelStalePendingOrders @CutoffDate = '2012-06-20', @JobName = 'Demo Cancel Stale Orders';
+SELECT * FROM dbo.JobExecutionLog ORDER BY ExecutionId DESC;
+GO

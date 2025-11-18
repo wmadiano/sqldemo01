@@ -6,6 +6,7 @@ IF OBJECT_ID('dbo.OrderItem', 'U') IS NOT NULL DROP TABLE dbo.OrderItem;
 IF OBJECT_ID('dbo.SalesOrder', 'U') IS NOT NULL DROP TABLE dbo.SalesOrder;
 IF OBJECT_ID('dbo.Product', 'U') IS NOT NULL DROP TABLE dbo.Product;
 IF OBJECT_ID('dbo.Customer', 'U') IS NOT NULL DROP TABLE dbo.Customer;
+IF OBJECT_ID('dbo.JobExecutionLog', 'U') IS NOT NULL DROP TABLE dbo.JobExecutionLog;
 GO
 
 -- Stores people placing orders
@@ -62,4 +63,15 @@ GO
 -- Helpful lookup indexes for join performance
 CREATE INDEX IX_OrderItem_OrderId ON dbo.OrderItem (OrderId);
 CREATE INDEX IX_OrderItem_ProductId ON dbo.OrderItem (ProductId);
+GO
+
+-- Minimal log table for SQL Agent job runs
+CREATE TABLE dbo.JobExecutionLog
+(
+    ExecutionId  INT IDENTITY(1,1) CONSTRAINT PK_JobExecutionLog PRIMARY KEY,
+    JobName      NVARCHAR(128) NOT NULL,
+    RunAt        DATETIME      NOT NULL CONSTRAINT DF_JobExecutionLog_RunAt DEFAULT (GETDATE()),
+    RowsAffected INT           NULL,
+    Notes        NVARCHAR(4000) NULL
+);
 GO

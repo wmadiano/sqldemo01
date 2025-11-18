@@ -8,6 +8,7 @@ DELETE FROM dbo.OrderItem;
 DELETE FROM dbo.SalesOrder;
 DELETE FROM dbo.Product;
 DELETE FROM dbo.Customer;
+DELETE FROM dbo.JobExecutionLog;
 GO
 
 -- Seed customers
